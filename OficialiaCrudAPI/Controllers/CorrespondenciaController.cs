@@ -58,11 +58,18 @@ namespace OficialiaCrudAPI.Controllers
                  !await _userManager.IsInRoleAsync(usuario, "SuperAdmin")))
                 return Forbid(JwtBearerDefaults.AuthenticationScheme);
 
-            var registros = await _context.Correspondencia.AsNoTracking()
+            var areaId = await _context.UsuarioArea.AsNoTracking().Where(a => a.UserId == usuario.Id)
+                .OrderBy(a => a.Id).Select(a => (int?)a.AreaId).FirstOrDefaultAsync();
+            var consulta = _context.Correspondencia.AsNoTracking();
+            if (areaId != 2)
+                consulta = consulta.Where(c => c.Area == areaId);
+
+            var registros = await consulta
                 .OrderByDescending(c => c.Fecha).ThenByDescending(c => c.Id)
                 .Select(c => new
                 {
                     c.Id, c.Folio, c.Fecha, c.FechaEnvio, c.FechaCambioEstado, c.Dependencia, c.Destinatario, c.Asunto, c.TipoDocumento, c.Calle, c.Telefono,
+                    c.Remitente, c.CargoRemitente, c.CargoDestinatario,
                     c.FechaTerminacion, c.Documento,
                     AreaDescripcion = c.AreaNavigation.NombreArea,
                     ComunidadDescripcion = c.ComunidadNavigation.NombreComunidad,

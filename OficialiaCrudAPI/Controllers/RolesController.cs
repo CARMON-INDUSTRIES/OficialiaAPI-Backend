@@ -158,7 +158,9 @@ public class RolesController : ControllerBase
         var usuario = string.IsNullOrEmpty(nombre) ? null : await _userManager.FindByNameAsync(nombre);
         if (usuario == null) return Unauthorized();
         var roles = await _userManager.GetRolesAsync(usuario);
-        return Ok(new { usuario.Id, usuario.UserName, usuario.Email, Roles = roles });
+        var areaId = await _context.UsuarioArea.AsNoTracking().Where(a => a.UserId == usuario.Id)
+            .OrderBy(a => a.Id).Select(a => (int?)a.AreaId).FirstOrDefaultAsync();
+        return Ok(new { usuario.Id, usuario.UserName, usuario.Email, Roles = roles, AreaId = areaId });
     }
 
     [HttpGet("GetUsersWithRoles")]

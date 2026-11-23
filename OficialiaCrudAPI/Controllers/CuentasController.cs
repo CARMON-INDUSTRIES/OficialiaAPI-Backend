@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using OficialiaCrudAPI.Data;
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -21,16 +23,18 @@ namespace OficialiaCrudAPI.Controllers
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IUsuarioService _service;
         private IConfiguration _config;
+        private readonly AppDataDbContext _context;
 
 
         public CuentasController(UserManager<IdentityUser> userManager, SignInManager<IdentityUser> signInManager, 
-            RoleManager<IdentityRole> roleManager, IUsuarioService service, IConfiguration config)
+            RoleManager<IdentityRole> roleManager, IUsuarioService service, IConfiguration config, AppDataDbContext context)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _roleManager = roleManager;
             _service = service;
             _config = config;
+            _context = context;
         }
 
         [Route("UserNuevo")]
@@ -94,7 +98,9 @@ namespace OficialiaCrudAPI.Controllers
                 var roles = await _userManager.GetRolesAsync(user);
                 var token = GenerateJwtToken(user, roles);
 
-                return Ok(new { token, user = new { user.Id, user.UserName, user.Email, Roles = roles } });
+                var areaId = await _context.UsuarioArea.AsNoTracking().Where(a => a.UserId == user.Id)
+                    .OrderBy(a => a.Id).Select(a => (int?)a.AreaId).FirstOrDefaultAsync();
+                return Ok(new { token, user = new { user.Id, user.UserName, user.Email, Roles = roles, AreaId = areaId } });
             }
 
             return Unauthorized();
