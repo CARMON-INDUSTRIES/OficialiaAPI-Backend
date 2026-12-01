@@ -1,6 +1,8 @@
 ﻿public class CorrespondenciaDto
 {
     public int Id { get; set; }
+    public string? CreadorNombre { get; set; }
+    public string? CreadorArea { get; set; }
     [System.ComponentModel.DataAnnotations.MaxLength(100)]
     public string? TipoDocumento { get; set; }
 

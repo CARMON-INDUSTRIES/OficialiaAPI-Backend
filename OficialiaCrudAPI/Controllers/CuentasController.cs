@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using OficialiaCrudAPI.Data;
 ﻿using Microsoft.AspNetCore.Authorization;
@@ -109,12 +111,24 @@ namespace OficialiaCrudAPI.Controllers
         [HttpDelete("EliminarUsuario/{id}")]
         public async Task<IActionResult> EliminarUsuario(string id)
         {
+            // This controller allows anonymous login, so validate this operation explicitly.
+            var authentication = await HttpContext.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
+            if (!authentication.Succeeded) return Unauthorized();
+
+            var nombre = authentication.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var editor = string.IsNullOrEmpty(nombre) ? null : await _userManager.FindByNameAsync(nombre);
+            if (editor == null || !await _userManager.IsInRoleAsync(editor, "SuperAdmin"))
+                return StatusCode(403, new { mensaje = "Solo un superadministrador puede eliminar usuarios." });
+
             var usuario = await _userManager.FindByIdAsync(id);
 
             if (usuario == null)
             {
                 return NotFound(new { mensaje = "No se encontró el usuario con el ID proporcionado." });
             }
+
+            if (string.Equals(usuario.Id, "417493d5-22e7-4f57-97a6-c3ed43964dad", StringComparison.OrdinalIgnoreCase))
+                return StatusCode(403, new { mensaje = "La cuenta de Ramón está protegida y no se puede eliminar." });
 
             try
             {

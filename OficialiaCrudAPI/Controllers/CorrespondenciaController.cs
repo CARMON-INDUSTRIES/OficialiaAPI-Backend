@@ -53,15 +53,18 @@ namespace OficialiaCrudAPI.Controllers
         {
             var nombre = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var usuario = string.IsNullOrEmpty(nombre) ? null : await _userManager.FindByNameAsync(nombre);
-            if (usuario == null ||
-                (!await _userManager.IsInRoleAsync(usuario, "Admin") &&
-                 !await _userManager.IsInRoleAsync(usuario, "SuperAdmin")))
+            if (usuario == null)
+                return Unauthorized();
+
+            var roles = await _userManager.GetRolesAsync(usuario);
+            var esSuperAdmin = roles.Contains("SuperAdmin");
+            if (!esSuperAdmin && !roles.Contains("Admin"))
                 return Forbid(JwtBearerDefaults.AuthenticationScheme);
 
             var areaId = await _context.UsuarioArea.AsNoTracking().Where(a => a.UserId == usuario.Id)
                 .OrderBy(a => a.Id).Select(a => (int?)a.AreaId).FirstOrDefaultAsync();
             var consulta = _context.Correspondencia.AsNoTracking();
-            if (areaId != 2)
+            if (!esSuperAdmin && areaId != 2)
                 consulta = consulta.Where(c => c.Area == areaId);
 
             var registros = await consulta
@@ -70,6 +73,7 @@ namespace OficialiaCrudAPI.Controllers
                 {
                     c.Id, c.Folio, c.Fecha, c.FechaEnvio, c.FechaCambioEstado, c.Dependencia, c.Destinatario, c.Asunto, c.TipoDocumento, c.Calle, c.Telefono,
                     c.Remitente, c.CargoRemitente, c.CargoDestinatario,
+                    c.CreadorNombre, c.CreadorArea,
                     c.FechaTerminacion, c.Documento,
                     AreaDescripcion = c.AreaNavigation.NombreArea,
                     ComunidadDescripcion = c.ComunidadNavigation.NombreComunidad,
@@ -103,6 +107,7 @@ namespace OficialiaCrudAPI.Controllers
         }
 
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost("registrar")]
         public async Task<IActionResult> RegistrarCorrespondencia([FromBody] CorrespondenciaDto correspondenciaDto)
         {
@@ -113,7 +118,17 @@ namespace OficialiaCrudAPI.Controllers
                     return BadRequest("Los datos de la correspondencia son inválidos.");
                 }
 
-                var resultado = await _service.RegistrarCorrespondencia(correspondenciaDto);
+                var nombre = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var creador = string.IsNullOrEmpty(nombre) ? null : await _userManager.FindByNameAsync(nombre);
+                if (creador == null) return Unauthorized();
+
+                var area = await (from asignacion in _context.UsuarioArea
+                                  join destino in _context.Area on asignacion.AreaId equals destino.IdArea
+                                  where asignacion.UserId == creador.Id
+                                  orderby asignacion.Id
+                                  select destino.NombreArea).FirstOrDefaultAsync();
+                var resultado = await _service.RegistrarCorrespondencia(
+                    correspondenciaDto, creador.Id, creador.UserName!, area);
 
                 if (!resultado)
                 {

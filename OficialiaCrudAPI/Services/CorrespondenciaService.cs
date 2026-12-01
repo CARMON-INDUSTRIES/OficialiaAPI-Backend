@@ -47,6 +47,8 @@ namespace OficialiaCrudAPI.Services
                     Asunto = c.Asunto,
                     Remitente = c.Remitente,
                     Destinatario = c.Destinatario,
+                    CreadorNombre = c.CreadorNombre,
+                    CreadorArea = c.CreadorArea,
                     TipoDocumento = c.TipoDocumento,
                     Calle = c.Calle,
                     Telefono = c.Telefono,
@@ -80,7 +82,7 @@ namespace OficialiaCrudAPI.Services
                 .ToListAsync();
         }
 
-        public async Task<bool> RegistrarCorrespondencia(CorrespondenciaDto correspondenciaDto)
+        public async Task<bool> RegistrarCorrespondencia(CorrespondenciaDto correspondenciaDto, string creadorId, string creadorNombre, string? creadorArea)
         {
             var areaExiste = await _context.Area.AnyAsync(a => correspondenciaDto.Area.Contains(a.IdArea));
             if (!areaExiste)
@@ -94,6 +96,9 @@ namespace OficialiaCrudAPI.Services
             {
                 var nuevaCorrespondencia = new Correspondencias
                 {
+                    CreadorId = creadorId,
+                    CreadorNombre = creadorNombre,
+                    CreadorArea = creadorArea,
                     FechaEnvio = DateTimeOffset.UtcNow,
                     Folio = correspondenciaDto.Folio,
                     Fecha = correspondenciaDto.Fecha,
@@ -206,6 +211,8 @@ namespace OficialiaCrudAPI.Services
                 Asunto = c.Asunto,
                 Remitente = c.Remitente,
                 Destinatario = c.Destinatario,
+                CreadorNombre = c.CreadorNombre,
+                CreadorArea = c.CreadorArea,
                 TipoDocumento = c.TipoDocumento,
                 Calle = c.Calle,
                 Telefono = c.Telefono,

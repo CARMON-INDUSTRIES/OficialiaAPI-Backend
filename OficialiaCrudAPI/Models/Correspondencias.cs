@@ -5,6 +5,15 @@ namespace OficialiaCrudAPI.Models
 {
     public class Correspondencias  
     {
+        [MaxLength(450)]
+        public string? CreadorId { get; set; }
+
+        [MaxLength(256)]
+        public string? CreadorNombre { get; set; }
+
+        [MaxLength(250)]
+        public string? CreadorArea { get; set; }
+
         [Key]
         public int Id { get; set; }
 
